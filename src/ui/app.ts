@@ -417,6 +417,7 @@ export function initApp() {
           <button class="btn ghost" id="btn-reset" title="Reset board">↺ Reset</button>
           <button class="btn ghost" id="btn-hint">💡 Hint</button>
         </div>
+        <div class="legend"><i></i><span>Moving dots = <b>conventional current</b> (+ → −), faster means more current. Real electrons drift the other way, and much more slowly.</span></div>
       </div>
       <aside class="panel">
         <section id="mission" class="card mission"></section>

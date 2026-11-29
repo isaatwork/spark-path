@@ -219,18 +219,19 @@ export class BoardScene extends Phaser.Scene {
       // value label
       const label = this.labelFor(p);
       if (label) {
-        // labels of parts on the right-most column go inside so they are not clipped
-        const lastCol = p.dir === 'v' && p.x === s.level.cols - 1;
-        const off = p.dir === 'h' ? { x: 0, y: -34 } : { x: lastCol ? -40 : 40, y: 0 };
+        // vertical parts: compact two-line label on the right; fits inside the margin
+        // and never collides with a part in the next column
+        const vert = p.dir === 'v';
+        const off = vert ? { x: 22, y: 0 } : { x: 0, y: -34 };
         const t = this.add
-          .text(cx + off.x, cy + off.y, label, {
+          .text(cx + off.x, cy + off.y, vert ? label.replace(' ', '\n') : label, {
             fontFamily: 'JetBrains Mono, monospace',
-            fontSize: '14px',
+            fontSize: vert ? '13px' : '14px',
             color: p.burned ? '#ff6050' : '#cfeee5',
             backgroundColor: '#06120fcc',
             padding: { x: 4, y: 1 },
           })
-          .setOrigin(p.dir === 'h' ? 0.5 : lastCol ? 1 : 0, 0.5)
+          .setOrigin(vert ? 0 : 0.5, 0.5)
           .setResolution(2);
         this.partLayer.add(t);
       }

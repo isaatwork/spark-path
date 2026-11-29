@@ -10,11 +10,11 @@ accepted
 
 ## Context
 
-The game has to teach electronics that transfer to real life and a Werkstudent job. If a level just checks "is the resistor in slot 3", the player learns the level, not the physics. The user is new to web dev, already lists Phaser in their stack, and wants it in the browser on laptop and phone, with a neon PCB look.
+The game has to teach electronics that transfer to real life and a Werkstudent job. If a level just checks "is the resistor in slot 3", the player learns the level, not the physics. The user is new to web dev, already lists Phaser in their stack (Phaser 4 is current), and wants it in the browser on laptop and phone, with a neon PCB look.
 
 ## Decision
 
-Use Phaser 3 + TypeScript + Vite, with a DOM overlay for text-heavy UI. A custom Modified Nodal Analysis solver in `src/sim` (pure TS, unit-tested) evaluates every circuit. It covers resistors, voltage sources with internal resistance, piecewise-linear diodes/LEDs, switches, voltage-controlled switches (MOSFET), and capacitors/inductors through fixed-step backward-Euler transients. Levels are data files whose goals are predicates over solver output. Art is code-drawn neon PCB.
+Use Phaser 4 (latest; installed by the official npm package) + TypeScript + Vite, with a DOM overlay for text-heavy UI. A custom Modified Nodal Analysis solver in `src/sim` (pure TS, unit-tested) evaluates every circuit. It covers resistors, voltage sources with internal resistance, piecewise-linear diodes/LEDs, switches, voltage-controlled switches (MOSFET), and capacitors/inductors through fixed-step backward-Euler transients. Levels are data files whose goals are predicates over solver output. Art is code-drawn neon PCB.
 
 ## Consequences
 

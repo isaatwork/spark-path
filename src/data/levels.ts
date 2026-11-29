@@ -78,7 +78,8 @@ export const LEVELS: Level[] = [
     intro:
       'A battery is an electron <b>pump</b>: it pushes charge out of <b>+</b> and pulls it back in at <b>−</b>. ' +
       'The lamp only glows while charge flows <i>through</i> it, which needs an unbroken path all the way around. ' +
-      'This loop has a gap. Close it with the <b>switch</b>, then tap the switch to turn it on and off.',
+      'This loop has a gap. Close it with the <b>switch</b>, then tap the switch to turn it on and off. ' +
+      'The glowing dots show <b>conventional current</b>, drawn from + to − by convention. The actual electrons drift the opposite way.',
     cols: 4,
     rows: 2,
     fixed: [

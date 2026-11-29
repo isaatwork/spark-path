@@ -300,3 +300,6 @@ main { padding: clamp(14px, 3vw, 32px); max-width: 1440px; margin: 0 auto; posit
 .field input[type=range] { width: 100%; accent-color: var(--volt); height: 28px; }
 .desc { font-size: .8rem; color: #a8cfc3; background: #071510; border: 1px dashed #1f5244; border-radius: 8px; padding: 7px 9px; margin-bottom: 10px; line-height: 1.4; }
 .scope-stats .trig { color: var(--warn); font-weight: 600; }
+.power-tip { font-size: .82rem; color: var(--volt); background: #1d1704; border: 1px solid #5a4710; border-radius: 8px; padding: 6px 9px; margin-bottom: 8px; }
+.btn.power.nudge { animation: nudge 1.1s ease-in-out infinite; }
+@keyframes nudge { 0%,100% { box-shadow: 0 0 0 0 #ffe36b00; } 50% { box-shadow: 0 0 0 6px #ffe36b55, 0 0 26px #ffe36b88; } }

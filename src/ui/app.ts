@@ -233,6 +233,8 @@ function renderPanel() {
   // controls
   const pw = $('#btn-power');
   pw.classList.toggle('on', s.powered);
+  // nudge: everything from the tray is placed but the board is still off
+  pw.classList.toggle('nudge', !s.powered && s.tray.every((n) => n === 0));
   pw.innerHTML = s.powered ? '■ POWER OFF' : '⚡ POWER ON';
   renderReadout();
   renderScopeControls();
@@ -257,6 +259,7 @@ function renderReadout() {
 function renderGoals() {
   const s = session!;
   $('#goals').innerHTML = `<h3>Goals ${s.powered ? '<span class="live">● LIVE</span>' : '<span class="muted">power on to test</span>'}</h3>
+    ${s.powered ? '' : `<div class="power-tip">The board is OFF. Nothing glows until you press <b>⚡ POWER ON</b> under the board.</div>`}
     <ul>${s.goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><i></i>${esc(g.text)}</li>`).join('')}</ul>`;
 }
 

@@ -11,13 +11,13 @@ Deliver a playable game: a world map, a breadboard level scene driven by a real 
 - localStorage save, Leitner SRS, Web Audio SFX, responsive layout
 
 ## Acceptance criteria
-- [ ] Solver tests pass: divider, LED current, series/parallel, RC tau, burn detection
-- [ ] Every Basics level has a known solution that passes its goal and a known wrong build that fails (vitest)
-- [ ] Player can complete level 1 in the browser with no console errors
-- [ ] Prediction modal appears before the first power-on and is scored
-- [ ] Finishing a level adds review cards; the review shows due cards and moves them between boxes
-- [ ] Progress survives reload
-- [ ] Layout usable on a 375px-wide phone screen
+- [x] Solver tests pass: divider, LED current, series/parallel, RC tau, burn detection
+- [x] Every Basics level has a known solution that passes its goal and a known wrong build that fails (vitest)
+- [x] Player can complete level 1 in the browser with no console errors
+- [x] Prediction modal appears before the first power-on and is scored
+- [x] Finishing a level adds review cards; the review shows due cards and moves them between boxes
+- [x] Progress survives reload
+- [x] Layout usable on a 375px-wide phone screen
 - [ ] Juice/feel verified by user playtest
 
 ## Exit condition

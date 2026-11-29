@@ -2,7 +2,7 @@
 
 ## Engine / runtime
 
-- **Engine:** Phaser 3 (board scene: rendering, input, particles)
+- **Engine:** Phaser 4 (board scene: rendering, input, particles)
 - **Language(s):** TypeScript
 - **Target platforms:** Web (desktop + mobile browsers)
 

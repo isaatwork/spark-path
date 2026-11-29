@@ -48,11 +48,19 @@ export interface Reading {
   flowFromA: boolean;
 }
 
+export interface BurnInfo {
+  id: string;
+  p: number;
+  i: number;
+}
+
 export interface SimView {
   readings: Map<string, Reading>;
   nodeV: (x: number, y: number) => number | null;
   /** parts that burned out during this solve */
   newlyBurned: string[];
+  /** what each burned part saw right before it died */
+  burnInfo: BurnInfo[];
   shorted: boolean;
   batteryCurrent: number;
 }
@@ -150,6 +158,7 @@ function solveOnce(parts: Placed[]) {
  */
 export function simulate(parts: Placed[]): SimView {
   const newlyBurned: string[] = [];
+  const burnInfo: BurnInfo[] = [];
   let out = solveOnce(parts);
   let readings = buildReadings(parts, out.res.v, out.res.i, out.nodeIndex);
   for (let guard = 0; guard < 6; guard++) {
@@ -164,6 +173,7 @@ export function simulate(parts: Placed[]): SimView {
       }
     }
     if (!worst) break;
+    burnInfo.push({ id: worst.part.id, p: worst.p, i: worst.i });
     worst.part.burned = true;
     newlyBurned.push(worst.part.id);
     out = solveOnce(parts);
@@ -176,6 +186,7 @@ export function simulate(parts: Placed[]): SimView {
   return {
     readings,
     newlyBurned,
+    burnInfo,
     shorted: Math.abs(batteryCurrent) > SHORT_LIMIT,
     batteryCurrent,
     nodeV: (x, y) => {

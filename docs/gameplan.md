@@ -68,7 +68,7 @@ Worlds:
 5. **IoT**
 6. **Power Electronics**
 
-Worlds ship one at a time (see milestones). Playable now: Worlds 1–2. Worlds 3–6 are visible with their syllabus.
+Worlds ship one at a time (see milestones). Playable now: Worlds 1–2. Worlds 3–6 are visible with their syllabus. Build order and the new Workbench bench-skills track: see `roadmap.md`.
 
 ## Art style
 

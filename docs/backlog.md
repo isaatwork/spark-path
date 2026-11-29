@@ -14,3 +14,8 @@
 - [ ] Board labels use `¼W`/`Ω` at 13–14 px; on small screens `470Ω` can read like `4700`. Consider a bigger label font or `470 Ω` with a space.
 - [ ] Half-wave → full-wave bridge rectifier level (4 diodes) as an optional W2 bonus.
 - [ ] Code-split Phaser to drop the >500 kB chunk warning.
+
+## 2026-11-29 (roadmap research)
+- [ ] Roadmap written in `docs/roadmap.md` (plan only). Next milestone to pick: 03 Workbench (colour code, breadboard rows, meter modes, schematic→board, buttons & pull-ups).
+- [ ] Cross-check `docs/roadmap.md` against Reddit (r/electronics, r/AskElectronics wiki, r/embedded, r/PowerElectronics). Not fetchable from this environment; needs pasted threads.
+- [ ] Confirm the CodeNMore "Beginner Electronics" playlist beyond episode 15 (feed only shows 15).

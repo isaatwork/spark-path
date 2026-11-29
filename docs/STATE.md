@@ -22,7 +22,7 @@ Built milestone 02 on top of 01. Covers the full fundamentals syllabus map (6 wo
 
 ## Next step
 
-User playtests World 1 + World 2 (exit conditions of milestones 01 and 02). Then plan milestone 03, World 3 Analog & Signals: op-amps, filters/Bode, Thevenin, 555/oscillators, ADC sampling.
+User playtests World 1 + World 2 (exit conditions of milestones 01 and 02). Then pick the next milestone from `docs/roadmap.md` (recommended: 03 Workbench bench skills, then World 3).
 
 ## Blockers
 

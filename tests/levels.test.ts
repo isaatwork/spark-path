@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LEVELS, type Level } from '../src/data/levels';
+import { LEVELS, ALL_CARDS, type Level } from '../src/data/levels';
 import { simulate, occupied, type Placed } from '../src/sim/board';
 import { LevelSession } from '../src/core/session';
 
@@ -53,6 +53,9 @@ describe('every level is solvable by physics, not by slot-matching', () => {
       level.cards.forEach((c) => expect(c.options[c.answer]).toBeDefined());
     });
   }
+  it('every level card can be reviewed (is in ALL_CARDS)', () => {
+    for (const c of LEVELS.flatMap((l) => l.cards)) expect(ALL_CARDS.find((x) => x.id === c.id)).toBeDefined();
+  });
   it('level ids are unique and card ids are unique', () => {
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     const cards = LEVELS.flatMap((l) => l.cards.map((c) => c.id));
@@ -102,6 +105,25 @@ describe('physical consequences', () => {
   it('a real short on the AC source is still caught in time mode', () => {
     const s = play(L('w1-9'), [{ type: 'wire', x: 1, y: 0, dir: 'v' }]);
     expect(s.shortedEver).toBe(true);
+  });
+
+  it('swapping a part on a powered time level restarts the clock (RC τ measured on the new circuit)', () => {
+    const l = L('w2-1');
+    const s = new LevelSession(l);
+    s.parts = build(l, l.wrong);
+    s.setPower(true);
+    s.runFor(2);
+    expect(s.completed).toBe(false);
+    const wrongId = s.parts.find((p) => p.type === 'resistor' && !p.fixed)!.id;
+    s.remove(wrongId);
+    const k = l.tray.findIndex((t) => t.value === 1000);
+    s.tray[k] = 1;
+    s.selectTray(k);
+    s.tapEdge(1, 0, 'h');
+    s.runFor(2);
+    expect(s.scope!.crossT['Vc']).toBeGreaterThan(0.9);
+    expect(s.scope!.crossT['Vc']).toBeLessThan(1.1);
+    expect(s.completed).toBe(true);
   });
 
   it('RC: 1 kΩ × 1000 µF reaches 63 % at ≈ 1 s', () => {

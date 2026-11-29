@@ -23,7 +23,7 @@ Finish the fundamentals syllabus for DC/AC and discrete components, so the playe
 - [x] User drags the LDR light slider → ADC voltage changes live.
 - [x] Transistors render as 3-pin symbols, are selectable and measurable (Vce/Vds, Ic, Ib/Vgs).
 - [x] No console errors, phone layout usable, scope readable at 375 px.
-- [ ] Feel verified by user playtest. (Claude played W1-9 and W2-1, 2, 4, 5, 6, 7 with real clicks; W2-3 Zener is verified by tests only.)
+- [ ] Feel verified by user playtest. (Claude played W1-9 and all of W2-1…7 with real clicks.)
 
 ## Exit condition
 User finishes AC vs DC and all World 2 levels in the browser, sees stars on the map, and their new concept cards show up in Memory Charge.

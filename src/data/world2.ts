@@ -419,7 +419,7 @@ export const WORLD2: Level[] = [
     law: 'Read Rds(on) at YOUR gate voltage. Vgs(th) is where it barely starts to conduct.',
     intro:
       'For big loads (here a <b>12 V, 1 A</b> LED strip) a <b>MOSFET</b> beats a BJT: the gate draws no steady current, and once fully on it behaves like a tiny resistor (<b>Rds(on)</b>). ' +
-      'But it has to be driven hard enough. The board came with an <b>IRF540N</b>, a classic part, driven from the ESP32\'s 3.3 V. Select it and read its datasheet line in the inspector. Will it work? If not, <b>swap the part number</b> before you power on (or power on and learn it the smoky way).',
+      'But it has to be driven hard enough. The board came with an <b>IRF540N</b>, a classic part, driven from the ESP32\'s 3.3 V. Select it and read its datasheet line in the inspector. Will it work? If not, <b>swap the part number</b> before you power on. (You can also power on and learn it the smoky way, but that costs the clean-run star.)',
     cols: 5,
     rows: 3,
     fixed: [
@@ -491,7 +491,7 @@ export const WORLD2: Level[] = [
     law: 'An inductor fights changes in current: V = L × di/dt. Give its current a path when you switch off.',
     intro:
       'A relay or motor <b>coil</b> is an <b>inductor</b>: it stores energy in a magnetic field and refuses to stop its current instantly. Cut the current off fast and it produces a huge voltage spike (<b>V = L·di/dt</b>) that kills the MOSFET. ' +
-      '<b>Tap the GPIO</b> to switch the coil on and off. Then add a <b>flyback diode</b> across the coil that gives the current a safe loop. Mind its direction: the band (cathode) goes to +12 V.',
+      'Add a <b>flyback diode</b> across the coil so the current has a safe loop (mind its direction: the band, the cathode, goes to +12 V). Then power on and <b>tap the GPIO</b> to switch the coil on and off 3 times. Curious what happens without the diode? Try it, but the smoke costs the clean-run star.',
     cols: 5,
     rows: 4,
     fixed: [

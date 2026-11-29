@@ -116,6 +116,7 @@ export class LevelSession {
       this.tray[this.selectedTray]--;
       if (this.tray[this.selectedTray] <= 0) this.selectedTray = null;
       this.selectedPart = p.id;
+      this.freshRun();
       this.update();
       bus.emit(EV.placed, p);
       return 'placed';
@@ -152,6 +153,7 @@ export class LevelSession {
     if (!p || p.fixed) return;
     this.returnToTray(p);
     this.selectedPart = null;
+    this.freshRun();
     this.update();
   }
 
@@ -159,6 +161,7 @@ export class LevelSession {
     const p = this.getPart(id);
     if (!p || p.fixed) return;
     p.flip = !p.flip;
+    this.freshRun();
     this.update();
   }
 
@@ -187,6 +190,7 @@ export class LevelSession {
     p.burned = false;
     p.failShort = false;
     this.flash(`Swapped in a fresh ${model}.`, 'good');
+    this.freshRun();
     this.update();
   }
 
@@ -202,7 +206,17 @@ export class LevelSession {
     p.fault = undefined;
     p.burned = false;
     p.failShort = false;
+    this.freshRun();
     this.update();
+  }
+
+  /** Time levels: a board edit while powered restarts the clock, so goals like τ are measured on the new circuit. */
+  private freshRun() {
+    if (!this.timeMode || !this.powered) return;
+    this.mem.reset();
+    this.scope?.reset();
+    this.okSince = null;
+    this.offCount = 0;
   }
 
   setPower(on: boolean) {

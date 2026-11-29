@@ -642,11 +642,12 @@ export const LEVELS: Level[] = [
 
 /* ---------- Locked worlds (syllabus shown on map) ---------- */
 export const WORLDS = [
-  { num: 1, name: 'Basics', tag: 'V · I · R', color: '#2ef2c8', topics: ['Closed loop', "Ohm's law", 'Series', 'Parallel', 'Voltage divider', 'Power & wattage', 'LED resistor', 'Debugging'] },
-  { num: 2, name: 'Components', tag: 'C · D · Q · L', color: '#ffb020', topics: ['Capacitor & RC time', 'Diode & rectifier', 'Flyback diode', 'BJT switch', 'MOSFET switch', 'Inductor', 'Relay', 'Sensors: LDR, NTC'] },
-  { num: 3, name: 'Embedded', tag: 'MCU · GPIO', color: '#7dff6a', topics: ['GPIO out / in', 'Pull-up & pull-down', 'Debounce', 'PWM', 'ADC', 'UART / I²C / SPI', 'Interrupts', 'Register bit masks'] },
-  { num: 4, name: 'IoT', tag: 'Sense · Send', color: '#4fb3ff', topics: ['Sensor → MCU → cloud', 'MQTT topics', 'Wi-Fi vs BLE vs LoRa', 'Power budget', 'Deep sleep', 'Battery life'] },
-  { num: 5, name: 'Power', tag: 'Buck · Boost', color: '#ff3ea5', topics: ['Linear vs switching', 'Buck converter', 'Boost converter', 'H-bridge', 'Losses & heat', 'Efficiency'] },
+  { num: 1, name: 'Basics', tag: 'DC · AC', color: '#2ef2c8', topics: ['Closed loop', "Ohm's law", 'Series & KVL', 'Parallel & KCL', 'Voltage divider', 'Power & wattage', 'LED resistor', 'Multimeter debugging', 'AC vs DC, RMS'] },
+  { num: 2, name: 'Components', tag: 'C · D · Q · L', color: '#ffb020', topics: ['Capacitor & RC time', 'Diode & rectifier', 'Smoothing & ripple', 'Zener regulator', 'BJT switch', 'MOSFET logic-level', 'Inductor & flyback', 'Sensors: LDR, pot'] },
+  { num: 3, name: 'Analog & Signals', tag: 'Op-amp · 555', color: '#c58bff', topics: ['Thevenin & internal R', 'RC low/high-pass filters', 'Op-amp comparator', 'Inverting / non-inverting amp', '555 timer blinker', 'Transformer & bridge rectifier'] },
+  { num: 4, name: 'Digital & Embedded', tag: 'Logic · MCU', color: '#7dff6a', topics: ['Logic gates', 'Binary & hex', 'Pull-up & pull-down', 'Debounce', 'GPIO, PWM, ADC', 'UART / I²C / SPI', 'Interrupts', 'Register bit masks'] },
+  { num: 5, name: 'IoT', tag: 'Sense · Send', color: '#4fb3ff', topics: ['Sensor → MCU → cloud', 'MQTT topics', 'Wi-Fi vs BLE vs LoRa', 'Power budget', 'Deep sleep', 'Battery life'] },
+  { num: 6, name: 'Power Electronics', tag: 'Buck · Boost', color: '#ff3ea5', topics: ['Linear vs switching', 'Buck converter', 'Boost converter', 'H-bridge', 'Losses & heat', 'Efficiency'] },
 ];
 
 export const ALL_CARDS: Card[] = LEVELS.flatMap((l) => l.cards);

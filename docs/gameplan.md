@@ -30,13 +30,45 @@ A level ends when the goal is met. There is no game over: burnt parts are lesson
 
 ## Curriculum (world map)
 
-1. **Basics**: closed loop, V/I/R and Ohm's law, series, parallel, voltage divider, power and wattage, LED series resistor, debugging a broken circuit.
-2. **Components**: capacitor and RC time constant, diode/rectifier/flyback, BJT and MOSFET as switches, inductor, relay, sensors (LDR, NTC thermistor).
-3. **Embedded**: GPIO out/in, pull-up/down, debounce, PWM, ADC, UART/I2C/SPI, interrupts, register bit masks.
-4. **IoT**: sensor → MCU → network, MQTT topics, power budget, deep sleep, battery life.
-5. **Power**: linear regulator vs switching, buck, boost, H-bridge, losses and heat.
+Goal: finishing the game gives the same foundation as a classic "electronics fundamentals" course or YouTube playlist, plus the embedded/IoT/power layer on top. Every standard topic has a home:
 
-Worlds ship one at a time (see milestones). v1 = engine + map + World 1 fully playable, other worlds visible with their syllabus.
+| Standard fundamentals topic | World · level |
+|---|---|
+| Charge, voltage, current, closed circuit, switches | 1 · First Light |
+| Resistance, Ohm's law, short circuit | 1 · Ohm's Law |
+| Series circuits, Kirchhoff's voltage law (KVL) | 1 · Series Road |
+| Parallel circuits, Kirchhoff's current law (KCL) | 1 · Parallel Lights |
+| Voltage divider | 1 · Divider for the ESP32 |
+| Power, wattage rating, derating | 1 · Too Hot to Handle |
+| LEDs, polarity, series resistor | 1 · LED Guardian |
+| Multimeter use, fault finding | 1 · Bench Detective |
+| AC vs DC, frequency (50 Hz), peak vs RMS, oscilloscope | 1 · AC vs DC |
+| Capacitors, RC time constant | 2 · Capacitor Bucket |
+| Diodes, half-wave rectifier, smoothing capacitor, ripple | 2 · Smooth Operator |
+| Zener diode voltage regulator | 2 · Zener Guard |
+| BJT transistor as a switch, base resistor, forced beta | 2 · Transistor Switch |
+| MOSFET, threshold voltage, logic-level gate drive, Rds(on) losses | 2 · Logic-Level MOSFET |
+| Inductors, back-EMF, flyback diode (relays, motors) | 2 · Flyback! |
+| Sensors: LDR, potentiometer, sensor dividers | 2 · Night Light |
+| Thevenin equivalent, internal resistance, max power transfer | 3 (planned) |
+| RC low-pass / high-pass filters, cutoff frequency | 3 (planned) |
+| Op-amps: comparator, inverting / non-inverting amplifier | 3 (planned) |
+| 555 timer, oscillators | 3 (planned) |
+| Transformers, full-wave bridge rectifier | 3 (planned) |
+| Logic gates, binary/hex, pull-up/down, debounce | 4 (planned) |
+| Microcontroller GPIO, PWM, ADC, UART/I²C/SPI, interrupts, registers | 4 (planned) |
+| IoT: sensor → MCU → cloud, MQTT, Wi-Fi/BLE/LoRa, power budget, deep sleep | 5 (planned) |
+| Linear vs switching regulators, buck, boost, H-bridge, losses and heat | 6 (planned) |
+
+Worlds:
+1. **Basics (DC + AC)**
+2. **Components**
+3. **Analog & Signals**: Thevenin, filters, op-amps, 555, transformers/bridge.
+4. **Digital & Embedded**: logic gates, MCU peripherals, protocols.
+5. **IoT**
+6. **Power Electronics**
+
+Worlds ship one at a time (see milestones). Playable now: Worlds 1–2. Worlds 3–6 are visible with their syllabus.
 
 ## Art style
 

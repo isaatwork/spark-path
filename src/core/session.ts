@@ -128,7 +128,9 @@ export class LevelSession {
         this.toggle(existing.id);
         return 'toggled';
       }
-      if (existing.type === 'switch' && this.selectedPart === existing.id) {
+      // switches flip on every tap, like a real one (no hidden select-first step)
+      if (existing.type === 'switch') {
+        this.selectedPart = existing.id;
         this.toggle(existing.id);
         return 'toggled';
       }

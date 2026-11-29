@@ -30,16 +30,14 @@ const WORLD1: Level[] = [
       wire(0, 1, 'h'),
       wire(2, 1, 'h'),
     ],
-    tray: [
-      { type: 'switch', count: 1 },
-      { type: 'wire', count: 1 },
-    ],
-    goals: ['Light the lamp using the switch (closed)'],
+    tray: [{ type: 'switch', count: 1 }],
+    goals: ['Switch placed in the gap of the loop', 'Switch turned ON', 'Lamp glowing'],
     check: (v) => {
       const lamp = v.readings.get('LAMP');
       const sw = all(v, 'switch')[0];
       return [
-        { text: 'Switch placed in the loop', ok: !!sw },
+        { text: sw ? 'Switch placed in the loop' : 'Place the switch in the empty bottom slot', ok: !!sw },
+        { text: sw?.part.closed ? 'Switch ON' : 'Switch OFF: tap it on the board to turn it ON', ok: !!sw && sw.part.closed === true },
         { text: `Lamp glowing${lamp ? ` (${Math.round(lamp.brightness * 100)}%)` : ''}`, ok: !!lamp && lamp.brightness > 0.8 && !!sw && sw.part.closed === true },
       ];
     },
@@ -57,7 +55,7 @@ const WORLD1: Level[] = [
       text: 'On the job, "nothing works" usually means an open loop: a broken wire, an unplugged connector, a blown fuse. The first tool is the multimeter continuity beeper (Fluke 117, UNI-T UT61E). It beeps when there is a closed path.',
       parts: ['Tactile switch 6×6 mm', 'Toggle switch SPDT', 'Fluke 117 multimeter'],
     },
-    hint: 'Select the switch in the tray, then tap the empty slot in the bottom wire. Tap the placed switch to flip it ON.',
+    hint: 'Select the switch in the tray, then tap the dashed empty slot in the bottom wire. Then tap the switch on the board to flip it ON, and press POWER ON.',
     cards: [
       {
         id: 'c-loop',

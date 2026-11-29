@@ -23,4 +23,6 @@ export const EV = {
   shorted: 'sim:short',
   levelComplete: 'level:complete',
   placed: 'board:placed',
+  /** time-domain step batch done (scope, live readouts); no rebuild */
+  tick: 'sim:tick',
 } as const;

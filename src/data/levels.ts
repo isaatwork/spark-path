@@ -1,73 +1,12 @@
-import { fmt, type Placed, type SimView, type Reading, type PartType, type LedColor } from '../sim/board';
+import { fmt } from '../sim/board';
+import { all, anyBurned, mA, inRange, F, wire, bat, noBurnLine, type Level, type Card } from './types';
+import { WORLD2, W1_AC } from './world2';
 
-export interface GoalLine {
-  text: string;
-  ok: boolean;
-}
-
-export interface TrayItem {
-  type: PartType;
-  count: number;
-  value?: number;
-  watt?: number;
-  color?: LedColor;
-}
-
-export interface Card {
-  id: string;
-  q: string;
-  options: string[];
-  answer: number;
-  why: string;
-}
-
-export interface Level {
-  id: string;
-  world: number;
-  num: number;
-  title: string;
-  concept: string;
-  /** mission text (HTML allowed) */
-  intro: string;
-  /** one-line "law" to remember, shown big */
-  law: string;
-  cols: number;
-  rows: number;
-  fixed: Placed[];
-  tray: TrayItem[];
-  goals: string[];
-  check: (v: SimView) => GoalLine[];
-  predict: { q: string; options: string[]; answer: number; why: string };
-  explain: string;
-  bench: { title: string; text: string; parts: string[] };
-  hint: string;
-  cards: Card[];
-  /** named probe points shown on the board */
-  probes?: { x: number; y: number; label: string }[];
-  /** repair level: fixed parts can be inspected and replaced */
-  repair?: { replacements: number };
-  /** for tests: parts that solve the level (added to fixed) */
-  solution: Omit<Placed, 'id'>[];
-  /** for tests: a build that must NOT pass */
-  wrong: Omit<Placed, 'id'>[];
-}
-
-/* ---------- helpers ---------- */
-const all = (v: SimView, t: PartType): Reading[] => [...v.readings.values()].filter((r) => r.part.type === t);
-const anyBurned = (v: SimView) => [...v.readings.values()].some((r) => r.part.burned);
-const mA = (a: number) => fmt(a, 'A');
-const inRange = (x: number, lo: number, hi: number) => x >= lo && x <= hi;
-
-let uid = 0;
-const F = (p: Omit<Placed, 'id' | 'fixed'>, id?: string): Placed => ({ id: id ?? `f${uid++}`, fixed: true, ...p });
-const wire = (x: number, y: number, dir: 'h' | 'v') => F({ type: 'wire', x, y, dir });
-const bat = (x: number, y: number, value: number, label: string) => F({ type: 'battery', x, y, dir: 'v', value, label }, 'BAT');
-
-const noBurnLine = (v: SimView): GoalLine => ({ text: 'Nothing burned out', ok: !anyBurned(v) });
+export type { Level, Card, GoalLine, TrayItem, CheckCtx } from './types';
 
 /* ---------- World 1: Basics ---------- */
 
-export const LEVELS: Level[] = [
+const WORLD1: Level[] = [
   {
     id: 'w1-1',
     world: 1,
@@ -649,5 +588,7 @@ export const WORLDS = [
   { num: 5, name: 'IoT', tag: 'Sense · Send', color: '#4fb3ff', topics: ['Sensor → MCU → cloud', 'MQTT topics', 'Wi-Fi vs BLE vs LoRa', 'Power budget', 'Deep sleep', 'Battery life'] },
   { num: 6, name: 'Power Electronics', tag: 'Buck · Boost', color: '#ff3ea5', topics: ['Linear vs switching', 'Buck converter', 'Boost converter', 'H-bridge', 'Losses & heat', 'Efficiency'] },
 ];
+
+export const LEVELS: Level[] = [...WORLD1, W1_AC, ...WORLD2];
 
 export const ALL_CARDS: Card[] = LEVELS.flatMap((l) => l.cards);

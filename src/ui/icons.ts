@@ -30,5 +30,25 @@ export function partIcon(type: PartType, opts: { value?: number; watt?: number; 
       return `<svg viewBox="0 0 64 40"><line x1="2" y1="20" x2="20" y2="20" stroke="#2ef2c8" stroke-width="2.5"/><line x1="44" y1="20" x2="62" y2="20" stroke="#2ef2c8" stroke-width="2.5"/><circle cx="20" cy="20" r="3.5" fill="#fff"/><circle cx="44" cy="20" r="3.5" fill="#fff"/><line x1="20" y1="20" x2="41" y2="7" stroke="#ff3ea5" stroke-width="3.5" stroke-linecap="round"/></svg>`;
     case 'battery':
       return `<svg viewBox="0 0 64 40">${lead}<line x1="28" y1="6" x2="28" y2="34" stroke="#fff" stroke-width="3"/><line x1="36" y1="12" x2="36" y2="28" stroke="#ffb020" stroke-width="6"/></svg>`;
+    case 'capacitor':
+      return `<svg viewBox="0 0 64 40"><line x1="2" y1="20" x2="28" y2="20" stroke="#2ef2c8" stroke-width="2.5"/><line x1="36" y1="20" x2="62" y2="20" stroke="#2ef2c8" stroke-width="2.5"/><line x1="28" y1="7" x2="28" y2="33" stroke="#9fe8ff" stroke-width="4"/><line x1="36" y1="7" x2="36" y2="33" stroke="#9fe8ff" stroke-width="4"/><text x="44" y="12" fill="#9fe8ff" font-size="9">+</text></svg>`;
+    case 'diode':
+    case 'zener':
+      return `<svg viewBox="0 0 64 40">${lead}<rect x="18" y="12" width="28" height="16" rx="3" fill="#1d1d24" stroke="#c9c9d6" stroke-width="1.5"/><rect x="38" y="12" width="4" height="16" fill="${type === 'zener' ? '#ff9a3c' : '#e8e8f0'}"/></svg>`;
+    case 'ldr':
+      return `<svg viewBox="0 0 64 40">${lead}<circle cx="32" cy="20" r="12" fill="#d8783a" stroke="#ffcf9a" stroke-width="1.5"/><path d="M24 16 h16 M24 20 h16 M24 24 h16" stroke="#5a2a10" stroke-width="2"/><path d="M8 4 l8 6 M14 2 l8 6" stroke="#ffe36b" stroke-width="2"/></svg>`;
+    case 'pot':
+      return `<svg viewBox="0 0 64 40">${lead}<rect x="18" y="13" width="28" height="14" rx="3" fill="#2b6cb0"/><line x1="24" y1="36" x2="40" y2="4" stroke="#fff" stroke-width="2"/></svg>`;
+    case 'coil':
+      return `<svg viewBox="0 0 64 40">${lead}<path d="M16 20 q4 -12 8 0 q4 -12 8 0 q4 -12 8 0 q4 -12 8 0" fill="none" stroke="#ffb35c" stroke-width="3"/></svg>`;
+    case 'ac':
+      return `<svg viewBox="0 0 64 40">${lead}<circle cx="32" cy="20" r="14" fill="#101418" stroke="#ffe36b" stroke-width="2"/><path d="M22 20 q5 -10 10 0 q5 10 10 0" fill="none" stroke="#ffe36b" stroke-width="2"/></svg>`;
+    case 'gpio':
+      return `<svg viewBox="0 0 64 40">${lead}<rect x="18" y="10" width="28" height="20" rx="3" fill="#123" stroke="#2ef2c8" stroke-width="1.5"/><text x="32" y="24" fill="#2ef2c8" font-size="9" text-anchor="middle">IO</text></svg>`;
+    case 'npn':
+    case 'nmos':
+      return `<svg viewBox="0 0 64 40"><path d="M20 34 V10 a12 12 0 0 1 24 0 V34 Z" fill="#202028" stroke="#c9c9d6" stroke-width="1.5"/><text x="32" y="26" fill="#c9c9d6" font-size="8" text-anchor="middle">${type === 'npn' ? 'NPN' : 'FET'}</text></svg>`;
+    default:
+      return '<svg viewBox="0 0 64 40"></svg>';
   }
 }

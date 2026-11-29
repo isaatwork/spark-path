@@ -246,7 +246,7 @@ export class LevelSession {
         if (p.type === 'resistor') return `💥 ${name} burned out: it had to turn ${fmt(b.p, 'W')} into heat, but it is rated ${wattLabel(p.watt ?? 0.25)} (P = V × I).`;
         if (p.type === 'gpio') return `💥 GPIO pin damaged: it had to source ${fmt(Math.abs(b.i), 'A')}. ESP32 pins survive ~40 mA max; design for ≤ 20 mA.`;
         if ((p.type === 'nmos' || p.type === 'npn') && b.reason === 'voltage')
-          return `💥 ${name} destroyed by a ${fmt(Math.abs(b.v), 'V')} spike (rated ${MODELS[p.model ?? '']?.vmax ?? '?'} V). It failed SHORT, so the load is now stuck ON.`;
+          return `💥 ${name} destroyed by a voltage spike: the drain shot past its ${MODELS[p.model ?? '']?.vmax ?? '?'} V rating (heading for ${fmt(Math.abs(b.v), 'V')}). It failed SHORT, so the load is now stuck ON.`;
         if (p.type === 'nmos' || p.type === 'npn')
           return `💥 ${name} overheated: ${fmt(b.p, 'W')} of heat, max ≈ ${MODELS[p.model ?? '']?.pmax ?? '?'} W without a heatsink. It failed SHORT, so the load is now stuck ON.`;
         if (p.type === 'capacitor') return `💥 ${name} popped: ${fmt(Math.abs(b.v), 'V')} across a 25 V capacitor.`;
@@ -258,6 +258,7 @@ export class LevelSession {
   private handle(v: SimView) {
     if (v.newlyBurned.length) {
       this.burnedEver = true;
+      if (this.timeMode) this.scope?.trigger(v.t);
       const removable = v.newlyBurned.some((id) => !this.getPart(id)?.fixed);
       const fixedSemi = v.newlyBurned.some((id) => {
         const p = this.getPart(id);

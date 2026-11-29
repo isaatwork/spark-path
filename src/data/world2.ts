@@ -419,7 +419,7 @@ export const WORLD2: Level[] = [
     law: 'Read Rds(on) at YOUR gate voltage. Vgs(th) is where it barely starts to conduct.',
     intro:
       'For big loads (here a <b>12 V, 1 A</b> LED strip) a <b>MOSFET</b> beats a BJT: the gate draws no steady current, and once fully on it behaves like a tiny resistor (<b>Rds(on)</b>). ' +
-      'But it has to be driven hard enough. The board came with an <b>IRF540N</b>, a classic part. Power it from the ESP32\'s 3.3 V and see what happens. Then select the MOSFET and <b>swap the model</b> in the inspector to one that is fully on at 3.3 V.',
+      'But it has to be driven hard enough. The board came with an <b>IRF540N</b>, a classic part, driven from the ESP32\'s 3.3 V. Select it and read its datasheet line in the inspector. Will it work? If not, <b>swap the part number</b> before you power on (or power on and learn it the smoky way).',
     cols: 5,
     rows: 3,
     fixed: [

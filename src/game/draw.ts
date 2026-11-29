@@ -118,7 +118,192 @@ export function drawPart(g: Phaser.GameObjects.Graphics, p: Placed, len: number,
       else g.lineBetween(-20, 0, 14, -22);
       break;
     }
+    case 'ac': {
+      leads(g, half, 24);
+      g.fillStyle(0x101418, 1);
+      g.fillCircle(0, 0, 24);
+      g.lineStyle(2.5, COLORS.electron, 1);
+      g.strokeCircle(0, 0, 24);
+      // sine drawn across the axis so it reads correctly when the part is vertical
+      g.beginPath();
+      for (let k = 0; k <= 24; k++) {
+        const u = -13 + (26 * k) / 24;
+        const w = -9 * Math.sin((Math.PI * 2 * k) / 24);
+        if (k === 0) g.moveTo(w, u);
+        else g.lineTo(w, u);
+      }
+      g.strokePath();
+      plus(g, -half + 10, -14, 5, COLORS.electron);
+      break;
+    }
+    case 'gpio': {
+      const hi = !!p.high;
+      leads(g, half, 18);
+      g.fillStyle(0x0b1a22, 1);
+      g.fillRect(-18, -20, 36, 40);
+      g.lineStyle(2, COLORS.trace, 0.9);
+      g.strokeRect(-18, -20, 36, 40);
+      // pin "LED": green when HIGH
+      g.fillStyle(hi ? COLORS.scope : 0x2a3a36, 1);
+      g.fillCircle(0, 0, 8);
+      if (hi) {
+        g.fillStyle(COLORS.scope, 0.25);
+        g.fillCircle(0, 0, 15);
+      }
+      // chip legs across the axis
+      g.lineStyle(3, 0x9aa6a8, 1);
+      for (const u of [-12, 0, 12]) {
+        g.lineBetween(u, -20, u, -26);
+        g.lineBetween(u, 20, u, 26);
+      }
+      if (p.burned) scorch(g, 36, 40);
+      break;
+    }
+    case 'capacitor': {
+      const big = (p.value ?? 1e-4) >= 1e-4;
+      leads(g, half, 7);
+      const hgt = big ? 30 : 22;
+      g.lineStyle(5, 0x9fe8ff, 1);
+      g.lineBetween(-7, -hgt, -7, hgt); // + plate
+      g.lineStyle(5, 0x5aa9c8, 1);
+      g.lineBetween(7, -hgt, 7, hgt);
+      if (big) {
+        // electrolytic: shaded negative side
+        g.fillStyle(0x5aa9c8, 0.25);
+        g.fillRect(9, -hgt, 6, hgt * 2);
+      }
+      plus(g, -20, -hgt + 4, 5, 0x9fe8ff);
+      if (p.burned) scorch(g, 30, hgt * 2);
+      break;
+    }
+    case 'diode':
+    case 'zener': {
+      const zen = p.type === 'zener';
+      leads(g, half, 24);
+      g.fillStyle(zen ? 0x3a2a18 : 0x1b1b22, 1);
+      g.fillRoundedRect(-24, -12, 48, 24, 5);
+      // cathode band on the b side
+      g.fillStyle(zen ? 0xff9a3c : 0xd8d8e4, 1);
+      g.fillRect(12, -12, 6, 24);
+      // symbol: anode -> cathode
+      g.fillStyle(0xffffff, 0.85);
+      g.fillTriangle(-12, -7, -12, 7, 2, 0);
+      g.lineStyle(2.5, 0xffffff, 0.85);
+      g.lineBetween(3, -8, 3, 8);
+      if (zen) {
+        g.lineBetween(3, -8, -1, -11);
+        g.lineBetween(3, 8, 7, 11);
+      }
+      if (p.burned) scorch(g, 48, 24);
+      break;
+    }
+    case 'coil': {
+      leads(g, half, 34);
+      g.lineStyle(10, 0xffb35c, 0.12);
+      g.lineBetween(-34, 0, 34, 0);
+      g.lineStyle(3.5, 0xffb35c, 1);
+      for (let k = 0; k < 4; k++) {
+        g.beginPath();
+        g.arc(-25.5 + k * 17, 0, 8.5, Math.PI, 0, false);
+        g.strokePath();
+      }
+      g.lineStyle(2, 0x9aa6a8, 0.7);
+      g.lineBetween(-34, 14, 34, 14); // iron core
+      g.lineBetween(-34, 18, 34, 18);
+      break;
+    }
+    case 'pot':
+    case 'ldr': {
+      const light = p.knob ?? 0.5;
+      if (p.type === 'pot') {
+        leads(g, half, 26);
+        g.fillStyle(0x2b6cb0, 1);
+        g.fillRoundedRect(-26, -11, 52, 22, 5);
+        g.lineStyle(2.5, 0xffffff, 0.9);
+        g.lineBetween(-18 + 36 * light, 20, -18 + 36 * light + 8, -22);
+      } else {
+        leads(g, half, 20);
+        g.fillStyle(0xd8783a, 1);
+        g.fillCircle(0, 0, 20);
+        g.lineStyle(2, 0xffcf9a, 1);
+        g.strokeCircle(0, 0, 20);
+        // CdS track
+        g.lineStyle(2.5, 0x4a1f08, 1);
+        g.beginPath();
+        g.moveTo(-12, -9);
+        g.lineTo(12, -9);
+        g.lineTo(12, -3);
+        g.lineTo(-12, -3);
+        g.lineTo(-12, 3);
+        g.lineTo(12, 3);
+        g.lineTo(12, 9);
+        g.lineTo(-12, 9);
+        g.strokePath();
+        // incoming light: brighter arrows with more light
+        g.lineStyle(2.5, COLORS.electron, 0.2 + 0.8 * light);
+        g.lineBetween(-24, -34, -12, -22);
+        g.lineBetween(-12, -38, 0, -26);
+      }
+      if (p.burned) scorch(g, 44, 40);
+      break;
+    }
   }
+}
+
+/**
+ * 3-pin parts (NPN, N-MOSFET), drawn unrotated around the body point.
+ * Top pin (collector/drain) at (0, -cell), bottom (emitter/source) at (0, +cell),
+ * control pin (base/gate) at (-cell, 0).
+ */
+export function drawThreePin(g: Phaser.GameObjects.Graphics, p: Placed, cell: number, heat: number) {
+  const r = 30;
+  const reach = cell - 10;
+  g.lineStyle(3, COLORS.trace, 0.9);
+  g.lineBetween(0, -reach, 0, -r + 6);
+  g.lineBetween(0, reach, 0, r - 6);
+  g.lineBetween(-reach, 0, -r + 4, 0);
+  // package halo heats up red with dissipated power
+  if (heat > 0.05) {
+    g.fillStyle(COLORS.warn, Math.min(0.55, heat * 0.5));
+    g.fillCircle(0, 0, r + 10);
+  }
+  g.fillStyle(0x15151c, 1);
+  g.fillCircle(0, 0, r);
+  g.lineStyle(2, 0xc9c9d6, 0.9);
+  g.strokeCircle(0, 0, r);
+  const w = 0xffffff;
+  if (p.type === 'npn') {
+    g.lineStyle(2.5, w, 0.95);
+    g.lineBetween(-r + 4, 0, -10, 0); // base lead in
+    g.lineStyle(4, w, 0.95);
+    g.lineBetween(-10, -14, -10, 14); // base bar
+    g.lineStyle(2.5, w, 0.95);
+    g.lineBetween(-10, -6, 0, -18);
+    g.lineBetween(0, -18, 0, -r + 6);
+    g.lineBetween(-10, 6, 0, 18);
+    g.lineBetween(0, 18, 0, r - 6);
+    // emitter arrow (points out: conventional current leaves the emitter)
+    g.fillStyle(w, 0.95);
+    g.fillTriangle(1, 19, -7, 16, -2, 10);
+  } else {
+    g.lineStyle(2.5, w, 0.95);
+    g.lineBetween(-r + 4, 0, -14, 0);
+    g.lineStyle(3, w, 0.95);
+    g.lineBetween(-14, -13, -14, 13); // gate plate (insulated)
+    g.lineBetween(-8, -15, -8, -7); // channel, enhancement type = broken line
+    g.lineBetween(-8, -4, -8, 4);
+    g.lineBetween(-8, 7, -8, 15);
+    g.lineStyle(2.5, w, 0.95);
+    g.lineBetween(-8, -11, 0, -11);
+    g.lineBetween(0, -11, 0, -r + 6);
+    g.lineBetween(-8, 11, 0, 11);
+    g.lineBetween(0, 11, 0, r - 6);
+    g.lineBetween(-8, 0, 0, 0);
+    g.lineBetween(0, 0, 0, 11);
+    g.fillStyle(w, 0.95);
+    g.fillTriangle(-8, 0, -2, -4, -2, 4); // N-channel arrow points in
+  }
+  if (p.burned) scorch(g, r * 2, r * 2);
 }
 
 function scorch(g: Phaser.GameObjects.Graphics, w: number, h: number) {

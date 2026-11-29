@@ -10,15 +10,19 @@ development
 
 ## Current milestone
 
-01: Solver, map and World 1 Basics (`milestones/01-engine-and-basics.md`)
+02: AC vs DC + World 2 Components (`milestones/02-components.md`). All automated criteria are done; waiting for the user playtest.
 
 ## Last action
 
-Built the whole v1: MNA solver (R, V, PWL diode/LED, switch, VC switch, C/L transient) with tests, breadboard model with burn/short detection, 8 Basics levels, Phaser 4 board scene (electron flow, glow, smoke, sparks), DOM UI (map, mission, goals, tray, multimeter, predict modal, results + Real Bench, Memory Charge Leitner review), localStorage save, Web Audio SFX, responsive layout. Verified in the browser: levels 1, 2, 5, 7 and 8 completed; short, burn, replace and review flows work; no console errors; 45 tests pass.
+Built milestone 02 on top of 01. Covers the full fundamentals syllabus map (6 worlds in `gameplan.md`), W1-9 AC vs DC and W2 1–7 (RC, rectifier, zener, BJT switch, logic-level MOSFET, flyback, LDR night light).
+- **Engine:** solver v2 (zener, NPN, MOSFET, sine/GPIO sources, backward-Euler C/L), 3-pin parts, time-mode `LevelSession` (tick/runFor/hold window/scope).
+- **Scene:** 3-pin transistor symbols, new part drawings and live probe labels, base-current dots, heat glow.
+- **UI:** oscilloscope with speed chips, peak-detect and a freeze-on-failure trigger; LDR slider; part-number picker with the datasheet line; GPIO toggle.
+- **Verified:** 91 tests pass, `tsc` and the build are clean. Played the new levels in the browser with real clicks on desktop, plus the phone layout at 375 px. No console errors.
 
 ## Next step
 
-User playtests World 1 (exit condition of milestone 01). Then milestone 02: World 2 Components. It needs a capacitor/RC level (uses `Transient`), diodes, and 3-terminal parts (MOSFET/BJT), which means board support for 3-terminal placement.
+User playtests World 1 + World 2 (exit conditions of milestones 01 and 02). Then plan milestone 03, World 3 Analog & Signals: op-amps, filters/Bode, Thevenin, 555/oscillators, ADC sampling.
 
 ## Blockers
 
@@ -26,6 +30,8 @@ none
 
 ## Notes for next session
 
-- Phaser 4 (not 3) was installed; the docs say "Phaser 3" in places, but the API used is v4-compatible.
-- `window.__scene` is exposed for debugging.
-- Capacitors are open in DC (`solveDC`). Transient levels must drive `Transient.step` from the scene's update loop.
+- Phaser 4 is in use (docs updated).
+- `window.__scene` and `window.__spark.tap(x, y, dir)` exist for QA. `render_game_to_text()` includes `t`, `offCount` and scope stats.
+- `preview_start` by name may look in an old scratch folder. Start Vite with `npx vite --port 5174 --strictPort` and open the URL instead.
+- To test later levels in the browser, temporarily mark earlier levels done in localStorage key `spark-path-save-v1`, and clear it afterwards.
+- W2-5's IRF540N at 3.3 V burns by design. A dead MOSFET is modelled D-S short (0.02 Ω) and G-S 50 Ω.

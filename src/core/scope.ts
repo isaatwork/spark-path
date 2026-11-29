@@ -27,6 +27,11 @@ export class ScopeData {
   /** first time each channel crossed its tracked threshold */
   crossT: Record<string, number | null> = {};
   private lastT = -Infinity;
+  /** peak-detect: the most extreme value per channel since the last stored sample */
+  private pend: (number | null)[] = [];
+  /** single-shot trigger: stop recording after this sim time (frozen display) */
+  frozenAt: number | null = null;
+  private stopAt = Infinity;
   private thresholds: Record<string, number>;
 
   constructor(defs: ChannelDef[], window: number, thresholds: Record<string, number> = {}) {
@@ -41,7 +46,17 @@ export class ScopeData {
     this.t = [];
     this.ch = this.defs.map(() => []);
     this.lastT = -Infinity;
+    this.pend = [];
+    this.frozenAt = null;
+    this.stopAt = Infinity;
     this.defs.forEach((d) => (this.crossT[d.label] = null));
+  }
+
+  /** Freeze the trace a little after `t` so an event (a spike, a burn) stays on screen. */
+  trigger(t: number) {
+    if (this.frozenAt !== null) return;
+    this.frozenAt = t;
+    this.stopAt = t + this.window * 0.3;
   }
 
   push(t: number, values: number[]) {
@@ -50,10 +65,16 @@ export class ScopeData {
       const th = this.thresholds[lbl];
       if (th !== undefined && this.crossT[lbl] === null && v >= th) this.crossT[lbl] = t;
     });
+    if (t > this.stopAt) return;
+    values.forEach((v, k) => {
+      const p = this.pend[k];
+      if (p === null || p === undefined || Math.abs(v) > Math.abs(p)) this.pend[k] = v;
+    });
     if (t - this.lastT < this.window / this.cap) return;
     this.lastT = t;
     this.t.push(t);
-    values.forEach((v, k) => this.ch[k].push(v));
+    this.pend.forEach((v, k) => this.ch[k].push(v ?? values[k]));
+    this.pend = values.map(() => null);
     if (this.t.length > this.cap * 1.2) {
       const cut = this.t.length - this.cap;
       this.t.splice(0, cut);

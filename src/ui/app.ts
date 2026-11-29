@@ -5,8 +5,9 @@ import { bus, EV } from '../core/events';
 import { save, recordLevel, starCount, addCards, dueCards, answerCard, deckCharge, nextDueIn, persist } from '../core/state';
 import { sfx, setMuted } from '../core/audio';
 import { BoardScene, boardSize } from '../game/BoardScene';
-import { fmt, partName, type Dir } from '../sim/board';
+import { fmt, partName, MODELS, isSource, type Dir, type Placed, type Reading } from '../sim/board';
 import { partIcon } from './icons';
+import { drawScope } from './scope-view';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -15,6 +16,8 @@ let scene: BoardScene | null = null;
 let session: LevelSession | null = null;
 let screen: 'map' | 'level' = 'map';
 let modalOpen = false;
+let draggingKnob = false;
+let lastLive = 0;
 
 /* ---------------- utils ---------------- */
 
@@ -121,6 +124,7 @@ function openLevel(level: Level) {
   $('#screen-map').classList.add('hidden');
   $('#screen-level').classList.remove('hidden');
   renderLevelStatic();
+  renderScopeStatic();
   const { w, h } = boardSize(level.cols, level.rows);
   const wrap = $('#board');
   wrap.style.aspectRatio = `${w} / ${h}`;
@@ -176,9 +180,7 @@ function renderPanel() {
   if (!s) return;
   const l = s.level;
 
-  // goals
-  $('#goals').innerHTML = `<h3>Goals ${s.powered ? '<span class="live">● LIVE</span>' : '<span class="muted">power on to test</span>'}</h3>
-    <ul>${s.goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><i></i>${esc(g.text)}</li>`).join('')}</ul>`;
+  renderGoals();
 
   // tray
   const tray = l.tray
@@ -191,28 +193,38 @@ function renderPanel() {
     .join('');
   $('#tray').innerHTML = l.tray.length
     ? `<h3>Parts tray <span class="muted">${s.selectedTray !== null ? 'tap a glowing slot on the board' : 'pick a part, then tap a slot'}</span></h3><div class="tray-grid">${tray}</div>`
-    : `<h3>Spare parts</h3><div class="spares">🧰 Replacements left: <b>${s.replacementsLeft}</b></div>`;
+    : l.repair
+      ? `<h3>Spare parts</h3><div class="spares">🧰 Replacements left: <b>${s.replacementsLeft}</b></div>`
+      : `<h3>Parts tray</h3><div class="muted small">Nothing to add on this board. Select a part to measure it and change its part number.</div>`;
 
   // inspector / multimeter
   const p = s.getPart(s.selectedPart);
   let insp = '';
   if (s.message) insp += `<div class="msg ${s.message.kind}">${esc(s.message.text)}</div>`;
   if (p) {
-    const r = s.view?.readings.get(p.id);
-    const meter = r
-      ? `<div class="meter">
-          <div><label>V across</label><b>${fmt(Math.abs(r.v), 'V')}</b></div>
-          <div><label>I through</label><b>${fmt(Math.abs(r.i), 'A')}</b></div>
-          <div><label>Power</label><b>${fmt(r.p, 'W')}</b></div>
-        </div>`
-      : `<div class="meter off">Multimeter idle. Power on to measure.</div>`;
+    if (draggingKnob) return; // keep the slider alive while it is dragged; the meter updates live
     const actions: string[] = [];
     if (p.type === 'switch') actions.push(`<button class="btn" data-act="toggle">${p.closed ? 'Switch OFF' : 'Switch ON'}</button>`);
-    if (!p.fixed && (p.type === 'led' || p.type === 'battery')) actions.push(`<button class="btn" data-act="flip">⇄ Flip polarity</button>`);
+    if (p.type === 'gpio' && !p.burned) actions.push(`<button class="btn" data-act="toggle">${p.high ? 'Set LOW (0 V)' : 'Set HIGH (3.3 V)'}</button>`);
+    if (!p.fixed && ['led', 'battery', 'diode', 'zener', 'capacitor'].includes(p.type)) actions.push(`<button class="btn" data-act="flip">⇄ Flip polarity</button>`);
     if (!p.fixed) actions.push(`<button class="btn ghost" data-act="remove">✕ Remove</button>`);
     if (p.fixed && l.repair) actions.push(`<button class="btn warn" data-act="replace" ${s.replacementsLeft ? '' : 'disabled'}>🔧 Replace part</button>`);
+    let extra = '';
+    const desc = p.model ? MODELS[p.model]?.desc : '';
+    if (p.models?.length) {
+      extra += `<label class="field">Part number <select id="model-sel">${p.models
+        .map((m) => `<option value="${m}" ${m === p.model ? 'selected' : ''}>${m}</option>`)
+        .join('')}</select></label>`;
+    }
+    if (desc) extra += `<div class="desc">📄 ${esc(desc)}</div>`;
+    if (p.type === 'ldr' || p.type === 'pot') {
+      const pct = Math.round((p.knob ?? 0.5) * 100);
+      extra += `<label class="field knob">${p.type === 'ldr' ? '☀ Light on the sensor' : 'Wiper position'} <span id="knob-val">${pct}%</span>
+        <input type="range" id="knob" min="0" max="100" value="${pct}"></label>`;
+    }
+    if (p.type === 'gpio') extra += `<div class="desc">Tip: tap the pin on the board to toggle it, like writing digitalWrite(pin, HIGH / LOW).</div>`;
     insp += `<div class="insp-head">${partIcon(p.type, p)}<div><b>${esc(partName(p))}</b>${p.fixed ? '<span class="muted"> · locked</span>' : ''}${p.burned ? '<span class="dead"> · BURNED OUT</span>' : ''}</div></div>
-      ${meter}<div class="insp-actions">${actions.join('')}</div>`;
+      <div id="meter-live">${meterHtml(p, s.view?.readings.get(p.id))}</div>${extra}<div class="insp-actions">${actions.join('')}</div>`;
   } else if (!s.message) {
     insp += `<div class="muted small">Tap a part on the board to select it${s.powered ? ' and measure it' : ''}.</div>`;
   }
@@ -222,7 +234,110 @@ function renderPanel() {
   const pw = $('#btn-power');
   pw.classList.toggle('on', s.powered);
   pw.innerHTML = s.powered ? '■ POWER OFF' : '⚡ POWER ON';
-  $('#readout').innerHTML = s.powered && s.view ? `Battery delivers <b>${fmt(s.view.batteryCurrent, 'A')}</b>` : 'Board unpowered';
+  renderReadout();
+  renderScopeControls();
+}
+
+function sourceReading(s: LevelSession): Reading | undefined {
+  if (!s.view) return;
+  return [...s.view.readings.values()].find((r) => r.part.type === 'battery' || r.part.type === 'ac') ?? [...s.view.readings.values()].find((r) => isSource(r.part.type));
+}
+
+function renderReadout() {
+  const s = session!;
+  const src = sourceReading(s);
+  let txt = 'Board unpowered';
+  if (s.powered && s.view) {
+    txt = src ? `${src.part.type === 'ac' ? 'AC source' : 'Supply'} delivers <b>${fmt(src.i, 'A')}</b>` : 'Powered';
+    if (s.timeMode) txt += ` · t = <b>${fmt(s.mem.t, 's')}</b>`;
+  }
+  $('#readout').innerHTML = txt;
+}
+
+function renderGoals() {
+  const s = session!;
+  $('#goals').innerHTML = `<h3>Goals ${s.powered ? '<span class="live">● LIVE</span>' : '<span class="muted">power on to test</span>'}</h3>
+    <ul>${s.goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><i></i>${esc(g.text)}</li>`).join('')}</ul>`;
+}
+
+function meterHtml(p: Placed, r: Reading | undefined) {
+  if (!r) return `<div class="meter off">Multimeter idle. Power on to measure.</div>`;
+  const cells = [
+    ['V across', fmt(Math.abs(r.v), 'V')],
+    ['I through', fmt(Math.abs(r.i), 'A')],
+    [session?.timeMode ? 'Power (avg)' : 'Power', fmt(session?.timeMode ? r.pAvg : r.p, 'W')],
+  ];
+  if (p.type === 'npn') cells.push(['Base current Ib', fmt(r.ctrl ?? 0, 'A')], ['Region', ['off', 'active', 'saturated'][r.mode ?? 0] ?? '?']);
+  if (p.type === 'nmos') cells.push(['Gate Vgs', fmt(r.ctrl ?? 0, 'V')], ['Channel', p.burned ? 'shorted' : ['off', 'partly on', 'fully on'][r.mode ?? 0] ?? '?']);
+  if (p.type === 'ldr') cells.push(['Resistance', fmt(Math.abs(r.i) > 1e-9 ? Math.abs(r.v / r.i) : 0, 'Ω')]);
+  return `<div class="meter">${cells.map(([l, v]) => `<div><label>${l}</label><b>${v}</b></div>`).join('')}</div>`;
+}
+
+/* ---------------- oscilloscope ---------------- */
+
+const SPEEDS = [0.25, 1, 4];
+
+function renderScopeStatic() {
+  const l = session!.level;
+  const card = $('#scope');
+  card.classList.toggle('hidden', !l.scope);
+  if (!l.scope) return;
+  card.innerHTML = `<div class="scope-head"><h3>Oscilloscope</h3><div class="speed" id="speed"></div></div>
+    <canvas id="scope-cv"></canvas>
+    <div class="scope-stats" id="scope-stats"></div>
+    ${l.scope.note ? `<div class="muted small">${l.scope.note}</div>` : ''}`;
+  renderScopeControls();
+  renderScopeLive();
+}
+
+function renderScopeControls() {
+  const s = session;
+  const el = document.getElementById('speed');
+  if (!s || !el || !s.level.time) return;
+  el.innerHTML =
+    `<span class="muted">time</span>` +
+    SPEEDS.map((k) => `<button class="chip ${s.speedMul === k ? 'on' : ''}" data-speed="${k}">${k === 0.25 ? '¼×' : k + '×'}</button>`).join('');
+}
+
+function renderScopeLive() {
+  const s = session;
+  const cv = document.getElementById('scope-cv') as HTMLCanvasElement | null;
+  if (!s || !cv || !s.level.scope) return;
+  drawScope(cv, s.powered ? s.scope : null, s.level.scope.thresholds);
+  const st = document.getElementById('scope-stats');
+  if (!st || !s.scope) return;
+  if (!s.powered || !s.scope.t.length) {
+    st.innerHTML = '';
+    return;
+  }
+  const span = Math.min(s.scope.window, Math.max(s.scope.span(), 1e-6));
+  const frozen = s.scope.frozenAt !== null ? `<span class="trig">◉ TRIGGERED: trace frozen at the failure (t = ${fmt(s.scope.frozenAt, 's')})</span>` : '';
+  st.innerHTML =
+    frozen +
+    s.scope.defs
+      .map((d) => {
+        const x = s.scope!.stats(d.label, span);
+        const u = d.unit ?? 'V';
+        const ref = Math.max(Math.abs(x.max), Math.abs(x.min));
+        const z = (v: number) => fmt(Math.abs(v) < Math.max(1e-6, ref * 1e-3) ? 0 : v, u);
+        return `<span><i style="background:${d.color}"></i><b>${d.label}</b> now ${z(x.now)} · max ${z(x.max)} · min ${z(x.min)} · avg ${z(x.avg)} · RMS ${z(x.rms)}</span>`;
+      })
+      .join('');
+}
+
+/** Per-frame updates while the time-domain sim runs (no full re-render). */
+function onTick() {
+  const s = session;
+  if (!s || screen !== 'level') return;
+  renderScopeLive();
+  const now = performance.now();
+  if (now - lastLive < 120) return;
+  lastLive = now;
+  renderGoals();
+  renderReadout();
+  const p = s.getPart(s.selectedPart);
+  const m = document.getElementById('meter-live');
+  if (p && m) m.innerHTML = meterHtml(p, s.view?.readings.get(p.id));
 }
 
 /* ---------------- modals ---------------- */
@@ -417,6 +532,7 @@ export function initApp() {
           <button class="btn ghost" id="btn-reset" title="Reset board">↺ Reset</button>
           <button class="btn ghost" id="btn-hint">💡 Hint</button>
         </div>
+        <section id="scope" class="card scope hidden"></section>
         <div class="legend"><i></i><span>Moving dots = <b>conventional current</b> (+ → −), faster means more current. Real electrons drift the other way, and much more slowly.</span></div>
       </div>
       <aside class="panel">
@@ -456,6 +572,13 @@ export function initApp() {
       $('#btn-mute').textContent = save.muted ? '🔇' : '🔊';
       return;
     }
+    const sp = t.closest<HTMLElement>('[data-speed]');
+    if (sp && session) {
+      session.speedMul = Number(sp.dataset.speed);
+      renderScopeControls();
+      sfx.select();
+      return;
+    }
     const tray = t.closest<HTMLElement>('[data-tray]');
     if (tray && session) {
       session.selectTray(Number(tray.dataset.tray));
@@ -493,7 +616,32 @@ export function initApp() {
     else if (r === 'selected') sfx.select();
     else if (r === 'blocked') sfx.wrong();
   });
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.id === 'knob' && session?.selectedPart) {
+      draggingKnob = true;
+      session.setKnob(session.selectedPart, Number(t.value) / 100);
+      const kv = document.getElementById('knob-val');
+      if (kv) kv.textContent = `${t.value}%`;
+      const p = session.getPart(session.selectedPart);
+      const m = document.getElementById('meter-live');
+      if (p && m) m.innerHTML = meterHtml(p, session.view?.readings.get(p.id));
+      renderGoals();
+    }
+  });
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement | HTMLSelectElement;
+    if (t.id === 'knob') {
+      draggingKnob = false;
+      renderPanel();
+    }
+    if (t.id === 'model-sel' && session?.selectedPart) {
+      session.setModel(session.selectedPart, t.value);
+      sfx.place();
+    }
+  });
   bus.on(EV.sessionChanged, () => renderPanel());
+  bus.on(EV.tick, () => onTick());
   bus.on(EV.burned, () => sfx.zap());
   bus.on(EV.shorted, () => sfx.short());
   bus.on(EV.levelComplete, (s: LevelSession) => {
@@ -525,7 +673,11 @@ export function initApp() {
       level: session?.level.id ?? null,
       powered: session?.powered ?? false,
       completed: session?.completed ?? false,
-      parts: session?.parts.map((p) => ({ id: p.id, type: p.type, x: p.x, y: p.y, dir: p.dir, flip: !!p.flip, burned: !!p.burned, closed: p.closed })) ?? [],
+      parts:
+        session?.parts.map((p) => ({ id: p.id, type: p.type, x: p.x, y: p.y, dir: p.dir, flip: !!p.flip, burned: !!p.burned, closed: p.closed, high: p.high, model: p.model, knob: p.knob })) ?? [],
+      t: session?.timeMode ? +session.mem.t.toFixed(4) : null,
+      offCount: session?.offCount ?? 0,
+      scope: session?.scope && session.scope.t.length ? session.scope.defs.map((d) => ({ label: d.label, ...session!.scope!.stats(d.label) })) : null,
       goals: session?.goals ?? [],
       tray: session?.tray ?? [],
       battery_mA: session?.view ? +(session.view.batteryCurrent * 1000).toFixed(3) : null,

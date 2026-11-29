@@ -26,7 +26,10 @@ This project follows the `make-game` pipeline. Do not improvise process.
 
 - **Physics decides pass/fail.** Level goals are predicates over solver output (`SimView`), never "is part X in slot Y". Every level needs a `solution` that passes and a `wrong` build that fails in `tests/levels.test.ts`.
 - `src/sim/` is pure TS with no Phaser imports, and it is unit-tested.
-- Levels are data in `src/data/levels.ts`. Adding a level means adding content, not engine code.
+- Levels are data: World 1 in `src/data/levels.ts`, World 2 (and W1-9 AC vs DC) in `src/data/world2.ts`, shared types/helpers in `src/data/types.ts`. Adding a level means adding content, not engine code.
+- **Pins:** 2-pin parts sit on one grid edge. 3-pin parts (`npn`, `nmos`) occupy a T of 3 edges: top pin (x,y) = collector/drain, bottom (x,y+2) = emitter/source, control (x-1,y+1) = base/gate, with a hidden body point at (x,y+1). Always use `pins()` / `occupied()` from `src/sim/board.ts`.
+- **Time levels** (`level.time`): `LevelSession.tick(realDt)` is called from `BoardScene.update`, steps the solver at a fixed `dt`, records the scope and emits `sim:tick` (the UI re-renders live bits only, ~8 Hz). Goals must hold for `time.hold` sim seconds. Tests use `session.runFor(level.runFor, level.script)`.
+- Burns: resistors/lamps/transistors use time-averaged power (τ 80 ms), LEDs/GPIO instant current, transistors also a voltage limit and fail SHORT. A source short is judged on a 10 ms current average so capacitor inrush is not a short.
 - Cross-module events go through `bus` in `src/core/events.ts` (`domain:action`).
 - `LevelSession` (`src/core/session.ts`) owns board state. The scene and the DOM UI only render it.
 - `window.render_game_to_text()` returns a JSON snapshot. `window.__spark.tap(x, y, dir)` taps a board edge (for QA).
@@ -48,4 +51,4 @@ This project follows the `make-game` pipeline. Do not improvise process.
 
 ## Last regenerated
 
-2026-11-29 by Claude.
+2026-11-29 by Claude (milestone 02 update).

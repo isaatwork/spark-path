@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { CELL, MARGIN, COLORS } from '../core/constants';
 import { bus, EV } from '../core/events';
 import type { LevelSession } from '../core/session';
-import { LED_SPEC, fmt, ohms, terminals, wattLabel, type Dir, type Placed } from '../sim/board';
-import { drawPart, makeTextures } from './draw';
+import { LED_SPEC, MODELS, fmt, ohms, farads, terminals, pins, wattLabel, isThreePin, hiddenPoints, type Dir, type Placed } from '../sim/board';
+import { drawPart, drawThreePin, makeTextures } from './draw';
 
 export function boardSize(cols: number, rows: number) {
   return { w: (cols - 1) * CELL + MARGIN * 2, h: (rows - 1) * CELL + MARGIN * 2 };
@@ -23,6 +23,7 @@ export class BoardScene extends Phaser.Scene {
   private smoke!: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private t = 0;
+  private probeTexts: { t: Phaser.GameObjects.Text; x: number; y: number; label: string; last: string }[] = [];
   private offs: (() => void)[] = [];
 
   constructor() {
@@ -167,9 +168,11 @@ export class BoardScene extends Phaser.Scene {
         g.lineBetween(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0, a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1);
       }
     }
-    // pads
+    // pads (not under a transistor body)
+    const hidden = hiddenPoints(s.parts);
     for (let y = 0; y < s.level.rows; y++)
       for (let x = 0; x < s.level.cols; x++) {
+        if (hidden.has(`${x},${y}`)) continue;
         const p = pt(x, y);
         g.fillStyle(COLORS.pad, 1);
         g.fillCircle(p.x, p.y, 10);
@@ -184,7 +187,12 @@ export class BoardScene extends Phaser.Scene {
     this.partLayer.removeAll(true);
     this.drawSlots();
 
+    this.probeTexts = [];
     for (const p of s.parts) {
+      if (isThreePin(p.type)) {
+        this.buildThreePin(p);
+        continue;
+      }
       const [ta, tb] = terminals({ ...p, flip: false });
       const A = pt(ta[0], ta[1]);
       const B = pt(tb[0], tb[1]);
@@ -259,7 +267,51 @@ export class BoardScene extends Phaser.Scene {
         .setOrigin(left ? 1 : 0, 0.5)
         .setResolution(2);
       this.partLayer.add(t);
+      this.probeTexts.push({ t, x: pr.x, y: pr.y, label: pr.label, last: '' });
     }
+  }
+
+  private buildThreePin(p: Placed) {
+    const s = this.session!;
+    const body = pt(p.x, p.y + 1);
+    const c = this.add.container(body.x, body.y);
+    const g = this.add.graphics();
+    drawThreePin(g, p, CELL, 0);
+    if (s.selectedPart === p.id) {
+      const h = 44;
+      const k = 14;
+      g.lineStyle(3, COLORS.amber, 1);
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ]) {
+        g.lineBetween(sx * h, sy * h, sx * (h - k), sy * h);
+        g.lineBetween(sx * h, sy * h, sx * h, sy * (h - k));
+      }
+    }
+    c.add(g);
+    this.partLayer.add(c);
+    const style = { fontFamily: 'JetBrains Mono, monospace', fontSize: '12px', color: '#8fb8ad' };
+    const names = p.type === 'npn' ? ['C', 'E', 'B'] : ['D', 'S', 'G'];
+    const at = [
+      [body.x + 7, body.y - 62],
+      [body.x + 7, body.y + 50],
+      [body.x - 62, body.y - 18],
+    ];
+    names.forEach((n, k) => this.partLayer.add(this.add.text(at[k][0], at[k][1], n, style).setResolution(2)));
+    const t = this.add
+      .text(body.x + 38, body.y, `${p.model ?? ''}${p.burned ? '\nDEAD' : ''}`, {
+        fontFamily: 'JetBrains Mono, monospace',
+        fontSize: '13px',
+        color: p.burned ? '#ff6050' : '#cfeee5',
+        backgroundColor: '#06120fcc',
+        padding: { x: 4, y: 1 },
+      })
+      .setOrigin(0, 0.5)
+      .setResolution(2);
+    this.partLayer.add(t);
   }
 
   private labelFor(p: Placed): string {
@@ -274,6 +326,22 @@ export class BoardScene extends Phaser.Scene {
         return p.burned ? 'DEAD' : '';
       case 'switch':
         return p.closed ? 'ON' : 'OFF';
+      case 'ac':
+        return `${p.value}V~ ${p.freq ?? 50}Hz`;
+      case 'gpio':
+        return p.burned ? 'DEAD' : p.high ? '3.3V HIGH' : '0V LOW';
+      case 'capacitor':
+        return farads(p.value ?? 1e-4);
+      case 'diode':
+        return p.burned ? 'DEAD' : (p.model ?? '1N4007');
+      case 'zener':
+        return p.burned ? 'DEAD' : `${MODELS[p.model ?? 'BZX55C5V1']?.vz ?? 5.1}V zener`;
+      case 'coil':
+        return `${ohms(p.value ?? 120)} ${p.henry ?? 1}H`;
+      case 'ldr':
+        return `LDR ${Math.round((p.knob ?? 0.5) * 100)}%light`;
+      case 'pot':
+        return `${ohms(p.value ?? 10000)} pot`;
       default:
         return '';
     }
@@ -304,7 +372,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private shortFx() {
-    const bat = this.session?.parts.find((p) => p.type === 'battery');
+    const bat = this.session?.parts.find((p) => p.type === 'battery' || p.type === 'ac');
     this.cameras.main.shake(380, 0.02);
     this.cameras.main.flash(200, 255, 40, 40);
     if (bat) {
@@ -327,34 +395,38 @@ export class BoardScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    this.t += delta / 1000;
+    const dt = Math.min(0.1, delta / 1000);
+    this.t += dt;
     const s = this.session;
     this.flow.clear();
     this.glow.clear();
-    if (!s || !s.view) return;
+    if (!s) return;
+    s.tick(dt);
+    if (!s.view) return;
+    for (const pr of this.probeTexts) {
+      const v = s.view.nodeV(pr.x, pr.y);
+      const txt = `${pr.label}${v !== null ? `  ${fmt(v, 'V')}` : ''}`;
+      if (txt !== pr.last) {
+        pr.t.setText(txt);
+        pr.last = txt;
+      }
+    }
     for (const r of s.view.readings.values()) {
       const p = r.part;
       const [ta, tb] = terminals(p);
       const A = pt(ta[0], ta[1]);
       const B = pt(tb[0], tb[1]);
+      // base current: dots from the control pin into the body
+      if (p.type === 'npn' && !p.burned && (r.ctrl ?? 0) > 2e-6) {
+        const pc = pins(p)[2];
+        this.dots(pt(pc[0], pc[1]), pt(p.x, p.y + 1), r.ctrl!);
+      }
+      this.heatGlow(r);
       const ai = Math.abs(r.i);
-      if (ai > 2e-6 && !p.burned) {
+      if (ai > 2e-6 && (!p.burned || p.failShort)) {
         const from = r.flowFromA ? A : B;
         const to = r.flowFromA ? B : A;
-        const speed = 18 + 55 * Math.log10(1 + ai * 2000);
-        const spacing = 22;
-        const len = Math.hypot(to.x - from.x, to.y - from.y);
-        const offset = (this.t * speed) % spacing;
-        const size = 2 + Math.min(2.5, Math.log10(1 + ai * 500));
-        for (let d = offset; d < len; d += spacing) {
-          const f = d / len;
-          const x = from.x + (to.x - from.x) * f;
-          const y = from.y + (to.y - from.y) * f;
-          this.flow.fillStyle(COLORS.electron, 0.25);
-          this.flow.fillCircle(x, y, size * 2.2);
-          this.flow.fillStyle(COLORS.electron, 0.95);
-          this.flow.fillCircle(x, y, size);
-        }
+        this.dots(from, to, ai);
       }
       if (r.brightness > 0.02 && (p.type === 'led' || p.type === 'lamp')) {
         const c = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
@@ -369,5 +441,50 @@ export class BoardScene extends Phaser.Scene {
         this.glow.fillCircle(c.x, c.y, 10);
       }
     }
+  }
+
+  /** Conventional-current dots from `from` to `to`; speed and size grow with log(current). */
+  private dots(from: { x: number; y: number }, to: { x: number; y: number }, ai: number) {
+    const speed = 18 + 55 * Math.log10(1 + ai * 2000);
+    const spacing = 22;
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    const offset = (this.t * speed) % spacing;
+    const size = 2 + Math.min(2.5, Math.log10(1 + ai * 500));
+    for (let d = offset; d < len; d += spacing) {
+      const f = d / len;
+      const x = from.x + (to.x - from.x) * f;
+      const y = from.y + (to.y - from.y) * f;
+      this.flow.fillStyle(COLORS.electron, 0.25);
+      this.flow.fillCircle(x, y, size * 2.2);
+      this.flow.fillStyle(COLORS.electron, 0.95);
+      this.flow.fillCircle(x, y, size);
+    }
+  }
+
+  /** Parts running hot glow red: you can SEE P = I²R before it burns. */
+  private heatGlow(r: { part: Placed; pAvg: number }) {
+    const p = r.part;
+    if (p.burned) return;
+    let rating = 0;
+    if (p.type === 'resistor') rating = p.watt ?? 0.25;
+    else if (p.type === 'npn' || p.type === 'nmos') rating = MODELS[p.model ?? '']?.pmax ?? 0.5;
+    else if (p.type === 'diode' || p.type === 'zener') rating = MODELS[p.model ?? '']?.pmax ?? 1;
+    if (!rating) return;
+    const heat = r.pAvg / rating;
+    if (heat < 0.5) return; // below the usual 50 % derating a part is just "warm"
+    let c: { x: number; y: number };
+    if (isThreePin(p.type)) c = pt(p.x, p.y + 1);
+    else {
+      const [a, b] = terminals(p);
+      const A = pt(a[0], a[1]);
+      const B = pt(b[0], b[1]);
+      c = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+    }
+    const k = Math.min(1, (heat - 0.5) / 0.5);
+    const wob = 1 + Math.sin(this.t * 9) * 0.06 * k;
+    this.glow.fillStyle(COLORS.warn, 0.12 + 0.25 * k);
+    this.glow.fillCircle(c.x, c.y, (34 + 22 * k) * wob);
+    this.glow.fillStyle(0xff9040, 0.1 + 0.2 * k);
+    this.glow.fillCircle(c.x, c.y, 22 * wob);
   }
 }

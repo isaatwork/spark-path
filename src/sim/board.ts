@@ -550,7 +550,7 @@ export function simulateStep(parts: Placed[], mem: SimMemory, dt: number): SimVi
 
 export function fmt(value: number, unit: string): string {
   const a = Math.abs(value);
-  if (a === 0) return `0 ${unit}`;
+  if (a < 1e-9) return `0 ${unit}`; // solver noise below 1 n-unit reads as zero
   const steps: [number, string][] = [
     [1e6, 'M'],
     [1e3, 'k'],
@@ -576,7 +576,8 @@ export function ohms(r: number): string {
 }
 
 export function farads(c: number): string {
-  if (c >= 1e-3) return `${+(c * 1e3).toFixed(2)}mF`;
+  // parts are marked in µF up to 10 000 µF (nobody writes "1 mF" on a can)
+  if (c >= 0.0099) return `${+(c * 1e3).toFixed(2)}mF`;
   if (c >= 1e-6) return `${+(c * 1e6).toFixed(2)}µF`;
   return `${+(c * 1e9).toFixed(2)}nF`;
 }

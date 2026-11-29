@@ -14,16 +14,21 @@ Finish the fundamentals syllabus for DC/AC and discrete components, so the playe
 - Map: 6 worlds with the syllabus table from the gameplan.
 
 ## Acceptance criteria
-- [ ] Solver tests: zener clamps at Vz, BJT Ic = β·Ib (active) and Vce ≈ 0.2 V (saturation), MOSFET off/weak/on, sine source RMS.
-- [ ] World 1 tests stay green (45/45 before the new tests are added).
-- [ ] Every new level: solution passes after N simulated seconds, and the wrong build fails (vitest, headless `LevelSession.tick`).
-- [ ] User powers on AC vs DC → sees the sine on the scope and the lamp pulsing in slow motion → picks the DC battery whose lamp matches.
-- [ ] User builds the RC level → sees the capacitor curve on the scope → τ readout matches R·C.
-- [ ] User toggles the GPIO in Flyback! without a diode → MOSFET dies (fails short); with the diode → it survives 3 cycles.
-- [ ] User drags the LDR light slider → ADC voltage changes live.
-- [ ] Transistors render as 3-pin symbols, are selectable and measurable (Vce/Vds, Ic, Ib/Vgs).
-- [ ] No console errors, phone layout usable, scope readable at 375 px.
-- [ ] Feel verified by user playtest.
+- [x] Solver tests: zener clamps at Vz, BJT Ic = β·Ib (active) and Vce ≈ 0.2 V (saturation), MOSFET off/weak/on, sine source RMS.
+- [x] World 1 tests stay green (45/45 before the new tests are added).
+- [x] Every new level: solution passes after N simulated seconds, and the wrong build fails (vitest, headless `LevelSession.tick`).
+- [x] User powers on AC vs DC → sees the sine on the scope and the lamp pulsing in slow motion → picks the DC battery whose lamp matches.
+- [x] User builds the RC level → sees the capacitor curve on the scope → τ readout matches R·C.
+- [x] User toggles the GPIO in Flyback! without a diode → MOSFET dies (fails short); with the diode → it survives 3 cycles.
+- [x] User drags the LDR light slider → ADC voltage changes live.
+- [x] Transistors render as 3-pin symbols, are selectable and measurable (Vce/Vds, Ic, Ib/Vgs).
+- [x] No console errors, phone layout usable, scope readable at 375 px.
+- [ ] Feel verified by user playtest. (Claude played W1-9 and W2-1, 2, 4, 5, 6, 7 with real clicks; W2-3 Zener is verified by tests only.)
 
 ## Exit condition
 User finishes AC vs DC and all World 2 levels in the browser, sees stars on the map, and their new concept cards show up in Memory Charge.
+
+## Notes (2026-11-29)
+- Tests run every level through `LevelSession` (91 tests). Extra physics checks: AC 17 V peak / 12 V RMS, RC τ = 1.00 s, no-cap ripple > 10 V, flyback without diode kills the MOSFET and a reversed diode fails, IRF540N at 3.3 V burns while AO3400A stays < 0.2 W, LDR output follows light, a wire across the AC source is still a short.
+- Scope: peak-detect sampling (spikes are never dropped) and a single-shot trigger that freezes the trace when a part fails, with the peak labelled.
+- Parts hotter than 50 % of their rating glow red on the board.

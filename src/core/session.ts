@@ -21,6 +21,11 @@ import { bus, EV } from './events';
 let nextId = 1;
 const MAX_STEPS_PER_TICK = 400;
 
+/** Solution unlocks after this many failed attempts... */
+export const STUCK_FAILS = 3;
+/** ...or after this long on the level (ms) */
+export const STUCK_MS = 4 * 60e3;
+
 /** One attempt at a level: the board state plus everything the UI needs. */
 export class LevelSession {
   level: Level;
@@ -49,7 +54,19 @@ export class LevelSession {
   private okSince: number | null = null;
   private stepDebt = 0;
 
-  constructor(level: Level) {
+  /* help / stuck tracking */
+  readonly quiet: boolean;
+  /** failed tries: powered off without success, burns, shorts */
+  fails = 0;
+  openedAt = Date.now();
+  hintUsed = false;
+  /** player opened the solution (ghost shown) */
+  solutionShown = false;
+  /** player let the game build the solution */
+  solutionUsed = false;
+
+  constructor(level: Level, opts: { quiet?: boolean } = {}) {
+    this.quiet = !!opts.quiet;
     this.level = level;
     this.timeMode = !!level.time;
     if (level.scope) this.scope = new ScopeData(level.scope.channels, level.scope.window, level.scope.thresholds);
@@ -118,7 +135,7 @@ export class LevelSession {
       this.selectedPart = p.id;
       this.freshRun();
       this.update();
-      bus.emit(EV.placed, p);
+      this.fire(EV.placed, p);
       return 'placed';
     }
     if (existing) {
@@ -221,7 +238,52 @@ export class LevelSession {
     this.offCount = 0;
   }
 
+  /** Stuck = enough failed tries, a long time on the level, or a hint plus failures. */
+  stuckReady(now = Date.now()) {
+    return this.fails >= STUCK_FAILS || now - this.openedAt >= STUCK_MS || (this.hintUsed && this.fails >= 2);
+  }
+
+  /** What is still needed before the solution unlocks (for the button label). */
+  stuckProgress(now = Date.now()) {
+    return { tries: Math.max(0, STUCK_FAILS - this.fails), ms: Math.max(0, STUCK_MS - (now - this.openedAt)) };
+  }
+
+  /** Fresh board with the level's solution built on it (power is left off). */
+  applySolution() {
+    this.reset();
+    for (const sp of this.level.solution) {
+      const np: Placed = { ...sp, id: `p${nextId++}` } as Placed;
+      const keys = occupied(np);
+      const fixedSame = this.parts.find((q) => q.fixed && q.type === np.type && occupied(q).some((k) => keys.includes(k)));
+      if (fixedSame) {
+        // model swap / repair: change the locked part in place
+        if (np.model) fixedSame.model = np.model;
+        if (np.flip !== undefined) fixedSame.flip = np.flip;
+        if (np.closed !== undefined) fixedSame.closed = np.closed;
+        if (np.value !== undefined) fixedSame.value = np.value;
+        fixedSame.fault = undefined;
+        fixedSame.burned = false;
+        fixedSame.failShort = false;
+        continue;
+      }
+      const ti = this.level.tray.findIndex(
+        (t, k) => this.tray[k] > 0 && t.type === np.type && (t.value === undefined || t.value === np.value) && (t.watt === undefined || t.watt === np.watt),
+      );
+      if (ti >= 0) {
+        this.tray[ti]--;
+        np.tray = ti;
+      }
+      if ((np.type === 'ldr' || np.type === 'pot') && np.knob === undefined) np.knob = 0.5;
+      this.parts.push(np);
+    }
+    this.solutionUsed = true;
+    this.solutionShown = true;
+    this.flash('Solution built. Press ⚡ POWER ON and watch why it works.', 'good');
+    this.update();
+  }
+
   setPower(on: boolean) {
+    if (!on && this.powered && !this.completed) this.fails++;
     this.powered = on;
     if (on) {
       this.message = null;
@@ -274,6 +336,7 @@ export class LevelSession {
   private handle(v: SimView) {
     if (v.newlyBurned.length) {
       this.burnedEver = true;
+      this.fails++;
       if (this.timeMode) this.scope?.trigger(v.t);
       const removable = v.newlyBurned.some((id) => !this.getPart(id)?.fixed);
       const fixedSemi = v.newlyBurned.some((id) => {
@@ -284,10 +347,11 @@ export class LevelSession {
         `${this.burnMessage(v.burnInfo)}${removable ? ' Select it → Remove to get a fresh one.' : fixedSemi ? ' Pick a model in the inspector to solder in a fresh one.' : ' Press Reset to try again.'}`,
         'warn',
       );
-      bus.emit(EV.burned, v.newlyBurned);
+      this.fire(EV.burned, v.newlyBurned);
     }
     if (v.shorted) {
       this.shortedEver = true;
+      this.fails++;
       this.lastShortAmps = Math.abs(v.batteryCurrent);
       this.powered = false;
       this.view = null;
@@ -295,7 +359,7 @@ export class LevelSession {
         `SHORT CIRCUIT! ${this.lastShortAmps.toFixed(0)} A tried to flow through a path with almost no resistance. Power was cut. A real battery would get hot fast.`,
         'warn',
       );
-      bus.emit(EV.shorted, this.lastShortAmps);
+      this.fire(EV.shorted, this.lastShortAmps);
       return false;
     }
     return true;
@@ -347,7 +411,7 @@ export class LevelSession {
     }
     this.evaluate();
     if (burnedOrShort) this.emit();
-    bus.emit(EV.tick, this);
+    this.fire(EV.tick, this);
   }
 
   /** Run the simulation headless for `simSeconds` (tests). */
@@ -376,15 +440,19 @@ export class LevelSession {
     }
     if (!this.completed) {
       this.completed = true;
-      bus.emit(EV.levelComplete, this);
+      this.fire(EV.levelComplete, this);
     }
   }
 
   stars(): [boolean, boolean, boolean] {
-    return [this.completed, !!this.prediction?.correct, !this.burnedEver && !this.shortedEver && !this.wastedReplacement];
+    return [this.completed, !!this.prediction?.correct, !this.burnedEver && !this.shortedEver && !this.wastedReplacement && !this.solutionUsed];
   }
 
   emit() {
-    bus.emit(EV.sessionChanged, this);
+    this.fire(EV.sessionChanged, this);
+  }
+
+  private fire(name: string, payload?: unknown) {
+    if (!this.quiet) bus.emit(name, payload);
   }
 }

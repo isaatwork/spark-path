@@ -23,6 +23,7 @@ export class BoardScene extends Phaser.Scene {
   private smoke!: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private t = 0;
+  private ghosts: Phaser.GameObjects.Container[] = [];
   private probeTexts: { t: Phaser.GameObjects.Text; x: number; y: number; label: string; last: string }[] = [];
   private offs: (() => void)[] = [];
 
@@ -184,6 +185,8 @@ export class BoardScene extends Phaser.Scene {
   rebuild() {
     const s = this.session;
     if (!s || !this.partLayer) return;
+    this.ghosts.forEach((g) => this.tweens.killTweensOf(g));
+    this.ghosts = [];
     this.partLayer.removeAll(true);
     this.drawSlots();
 
@@ -245,6 +248,9 @@ export class BoardScene extends Phaser.Scene {
       }
     }
 
+    // solution ghost: where the answer goes (after the player unlocked the solution)
+    if (s.solutionShown && !s.solutionUsed) for (const sp of s.level.solution) this.buildGhost({ ...sp, id: 'ghost' } as Placed);
+
     // probe points
     for (const pr of s.level.probes ?? []) {
       const p = pt(pr.x, pr.y);
@@ -269,6 +275,30 @@ export class BoardScene extends Phaser.Scene {
       this.partLayer.add(t);
       this.probeTexts.push({ t, x: pr.x, y: pr.y, label: pr.label, last: '' });
     }
+  }
+
+  private buildGhost(p: Placed) {
+    const pulse = this.add.graphics();
+    let c: Phaser.GameObjects.Container;
+    if (isThreePin(p.type)) {
+      const body = pt(p.x, p.y + 1);
+      c = this.add.container(body.x, body.y);
+      drawThreePin(pulse, p, CELL, 0);
+    } else {
+      const [ta, tb] = terminals({ ...p, flip: false });
+      const A = pt(ta[0], ta[1]);
+      const B = pt(tb[0], tb[1]);
+      c = this.add.container((A.x + B.x) / 2, (A.y + B.y) / 2);
+      c.angle = (p.dir === 'h' ? 0 : 90) + (p.flip ? 180 : 0);
+      pulse.lineStyle(14, COLORS.amber, 0.18);
+      pulse.lineBetween(-CELL / 2 + 14, 0, CELL / 2 - 14, 0);
+      drawPart(pulse, p, CELL, 0);
+    }
+    c.add(pulse);
+    c.setAlpha(0.55);
+    this.tweens.add({ targets: c, alpha: { from: 0.25, to: 0.7 }, duration: 700, yoyo: true, repeat: -1 });
+    this.partLayer.add(c);
+    this.ghosts.push(c);
   }
 
   private buildThreePin(p: Placed) {

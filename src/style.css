@@ -303,3 +303,12 @@ main { padding: clamp(14px, 3vw, 32px); max-width: 1440px; margin: 0 auto; posit
 .power-tip { font-size: .82rem; color: var(--volt); background: #1d1704; border: 1px solid #5a4710; border-radius: 8px; padding: 6px 9px; margin-bottom: 8px; }
 .btn.power.nudge { animation: nudge 1.1s ease-in-out infinite; }
 @keyframes nudge { 0%,100% { box-shadow: 0 0 0 0 #ffe36b00; } 50% { box-shadow: 0 0 0 6px #ffe36b55, 0 0 26px #ffe36b88; } }
+
+/* ---------- solution ---------- */
+#btn-solution { opacity: .55; }
+#btn-solution.unlocked { opacity: 1; border-color: var(--amber); color: var(--amber); box-shadow: 0 0 16px #ffb02033; }
+.sol-steps { margin: 6px 0 14px; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45; }
+.sol-steps li::marker { color: var(--amber); font-family: var(--mono); font-weight: 700; }
+.wrongwhy { border-color: #6b2014 !important; }
+.wrongwhy h4 { color: #ff9a8a !important; }
+.why ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }

@@ -7,6 +7,7 @@ import { sfx, setMuted } from '../core/audio';
 import { BoardScene, boardSize } from '../game/BoardScene';
 import { fmt, partName, MODELS, isSource, type Dir, type Placed, type Reading } from '../sim/board';
 import { partIcon } from './icons';
+import { solutionSteps, explainWrong } from '../core/help';
 import { drawScope } from './scope-view';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -238,6 +239,72 @@ function renderPanel() {
   pw.innerHTML = s.powered ? '■ POWER OFF' : '⚡ POWER ON';
   renderReadout();
   renderScopeControls();
+  renderSolutionButton();
+}
+
+function solutionOpen(s: LevelSession) {
+  return s.stuckReady() || !!save.levels[s.level.id]?.done;
+}
+
+function renderSolutionButton() {
+  const s = session;
+  const b = document.getElementById('btn-solution') as HTMLButtonElement | null;
+  if (!s || !b) return;
+  const open = solutionOpen(s);
+  b.classList.toggle('unlocked', open);
+  if (open) {
+    b.innerHTML = '🔓 Solution';
+    b.title = 'See the answer and why it works';
+  } else {
+    const { tries, ms } = s.stuckProgress();
+    b.innerHTML = `🔒 Solution`;
+    b.title = `Unlocks after ${tries} more failed tr${tries === 1 ? 'y' : 'ies'} or in ${Math.ceil(ms / 60e3)} min. Try the hint first!`;
+  }
+}
+
+function openSolution() {
+  const s = session!;
+  if (!solutionOpen(s)) {
+    const { tries, ms } = s.stuckProgress();
+    toast(`Keep trying! Unlocks after ${tries} more failed tr${tries === 1 ? 'y' : 'ies'} or in ${Math.ceil(ms / 60e3)} min.`);
+    sfx.wrong();
+    return;
+  }
+  const l = s.level;
+  s.solutionShown = true;
+  s.emit();
+  const steps = solutionSteps(l);
+  const wrong = explainWrong(l);
+  const mine = s.powered ? s.goals.filter((g) => !g.ok).map((g) => g.text) : [];
+  const m = modal(
+    `<div class="eyebrow">SOLUTION · ${esc(l.title)}</div>
+     <h2>Here is one way that works</h2>
+     <p class="muted">The parts to add now glow on the board. Read the why: that is the part that sticks.</p>
+     <ol class="sol-steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+     <div class="why"><h4>Why it works</h4><p>${l.explain}</p><div class="law"><span>LAW</span>${l.law}</div></div>
+     ${
+       wrong
+         ? `<div class="why wrongwhy"><h4>Why the common mistake fails</h4><p><b>${esc(wrong.build)}:</b></p><ul>${wrong.fails
+             .slice(0, 4)
+             .map((t) => `<li>${esc(t)}</li>`)
+             .join('')}</ul></div>`
+         : ''
+     }
+     ${mine.length ? `<div class="why"><h4>What your board is missing right now</h4><ul>${mine.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+     <div class="why"><h4>Remember</h4><p>${esc(l.predict.why)}</p></div>
+     <p class="muted small">Building it for you still completes the level, but without the clean-run star. Doing it yourself from the highlighted slots keeps it.</p>
+     <div class="modal-actions">
+       <button class="btn ghost" id="btn-sol-close">I'll build it myself</button>
+       <button class="btn primary" id="btn-sol-build">⚡ Build it for me</button>
+     </div>`,
+    'result solution',
+  );
+  m.querySelector<HTMLButtonElement>('#btn-sol-close')!.onclick = () => closeModal();
+  m.querySelector<HTMLButtonElement>('#btn-sol-build')!.onclick = () => {
+    closeModal();
+    s.applySolution();
+    sfx.place();
+  };
 }
 
 function sourceReading(s: LevelSession): Reading | undefined {
@@ -410,7 +477,7 @@ function showResult(s: LevelSession) {
      <ul class="star-list">
        <li class="${stars[0] ? 'ok' : ''}">Goal met</li>
        <li class="${stars[1] ? 'ok' : ''}">Prediction right${s.prediction && !stars[1] ? `: answer was "${esc(pr.options[pr.answer])}"` : ''}</li>
-       <li class="${stars[2] ? 'ok' : ''}">Clean run (no smoke, no shorts${l.repair ? ', no wasted spares' : ''})</li>
+       <li class="${stars[2] ? 'ok' : ''}">Clean run (no smoke, no shorts${l.repair ? ', no wasted spares' : ''}${s.solutionUsed ? ': solution was built for you' : ''})</li>
      </ul>
      <div class="why"><h4>Why it works</h4><p>${l.explain}</p><div class="law"><span>LAW</span>${l.law}</div></div>
      <div class="bench"><h4>🔬 Real Bench: ${l.bench.title}</h4><p>${l.bench.text}</p><div class="chips">${l.bench.parts.map((p) => `<span>${esc(p)}</span>`).join('')}</div></div>
@@ -534,6 +601,7 @@ export function initApp() {
           <div class="readout" id="readout"></div>
           <button class="btn ghost" id="btn-reset" title="Reset board">↺ Reset</button>
           <button class="btn ghost" id="btn-hint">💡 Hint</button>
+          <button class="btn ghost" id="btn-solution">🔒 Solution</button>
         </div>
         <section id="scope" class="card scope hidden"></section>
         <div class="legend"><i></i><span>Moving dots = <b>conventional current</b> (+ → −), faster means more current. Real electrons drift the other way, and much more slowly.</span></div>
@@ -565,7 +633,9 @@ export function initApp() {
       sfx.remove();
       return;
     }
+    if (t.closest('#btn-solution') && session) return openSolution();
     if (t.closest('#btn-hint') && session) {
+      session.hintUsed = true;
       session.flash(`Hint: ${session.level.hint}`, 'info');
       session.emit();
       return;
@@ -667,6 +737,10 @@ export function initApp() {
 
   $('#btn-mute').textContent = save.muted ? '🔇' : '🔊';
   renderMap();
+  // time-based unlock of the solution button
+  setInterval(() => {
+    if (screen === 'level') renderSolutionButton();
+  }, 5000);
 
   // agent / QA hook
   (window as any).render_game_to_text = () =>
